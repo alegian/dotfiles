@@ -9,6 +9,22 @@ return {
         file_ignore_patterns = {
           ".git/.*",
         },
+        mappings = {
+          n = {
+            ["<leader>o"] = function()
+              local entry = require("telescope.actions.state").get_selected_entry()
+              if not entry then
+                return
+              end
+
+              local folder = vim.fn.fnamemodify(entry.path or entry.filename, ":p:h")
+              local _, err = vim.ui.open(folder)
+              if err then
+                vim.notify(err, vim.log.levels.ERROR)
+              end
+            end,
+          },
+        },
       },
       buffers = {
         sort_lastused = true,
