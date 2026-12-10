@@ -116,5 +116,6 @@ vim.diagnostic.config({
 require("config.autopair")
 require("config.cursor")
 require("config.lsp")
+require("config.gradle")
 
 require("config.lazy")

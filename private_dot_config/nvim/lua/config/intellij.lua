@@ -128,6 +128,10 @@ vim.lsp.config("intellij", {
     eula_hash,
   },
 
+  cmd_env = {
+    INTELLIJ_REGION = "europe",
+  },
+
   filetypes = { "java", "kotlin" },
 
   root_markers = {

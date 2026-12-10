@@ -56,6 +56,8 @@ alias night='sudo ddcutil setvcp 10 50'
 
 alias gaming-sway='WLR_RENDER_NO_EXPLICIT_SYNC=1 start-sway --unsupported-gpu'
 
+alias intellij-auth="$HOME/.local/share/intellij-server/bin/intellij-server license login"
+
 launch_apps() {
   alacritty --class alegian.main-terminal &
   alacritty --working-directory "/home/alegian/Insync/alegiannx@gmail.com/Google Drive/notes" --class alegian.notes &
