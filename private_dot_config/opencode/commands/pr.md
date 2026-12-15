@@ -4,99 +4,50 @@ model: openai/gpt-6.1-sol
 subagent: false
 ---
 
-Help the user review pull request $ARGUMENTS in the current repository. Expected usage: `/pr 1522`.
+Review PR $ARGUMENTS in the current repository (usage: `/pr 1522`), using the workflow for its PR type.
 
-The goal is to understand the architecture and moving parts without being overwhelmed by a large diff. This is not a line-by-line code review; that happens on GitHub. Do not edit implementation code or publish GitHub reviews, comments, or approvals unless separately requested.
+## Scope
 
-## Establish scope
+- Assume `gh` and `gh api` are available and authenticated; skip preflight checks. Validate the PR number, resolve the repository, and fetch metadata, commits, discussion, diff, and relevant base/head code. Record the reviewed base/head SHAs. Ask only about actual blockers or ambiguity.
+- Preserve local work; do not switch branches, edit implementation code, or publish anything to GitHub unless separately requested.
+- Throughout this workflow, exclude all tests and test-only fixtures, snapshots, helpers, and configuration, plus whitespace-only edits. Retain shared production code and behavior-affecting whitespace. In mixed files, exclude only the relevant portions. “Complete coverage” below means everything remaining, including configuration, dependencies, documentation, generated artifacts, and deletions.
+- Classify using distinct OTHER PRs incorporated into this PR's changes: **integration** if more than one, **feature** if zero or one. Verify through history and metadata, including squash/rebase evidence; exclude base history, base-sync merges, mere references, and duplicates. Ask if uncertain.
 
-- Assume the GitHub CLI (`gh`) is available and authenticated, including `gh api`. Do not perform availability or authentication preflight checks or ask the user to authenticate. Validate the PR number and determine the repository from the working directory. Use `gh` and `gh api` to read the PR metadata, full diff, commits, relevant discussion, and base/head code. If a request actually fails or repository identity cannot be determined, report the specific blocker and ask only for what is needed rather than guessing.
-- Review the actual PR base-to-head changes, not unrelated local changes. Preserve the user's work; do not switch branches or overwrite files to inspect a PR. Record the base and head commit SHAs used for this review.
-- Classify the PR by the number of distinct OTHER PRs merged into it:
-  - **Integration PR:** more than one other PR merged into it.
-  - **Feature PR:** zero or one other PR merged into it.
-- Establish that count from merge history and PR metadata, corroborating squash/rebase merges when applicable. Count only constituent PRs incorporated into this PR's changes; exclude base-branch history, base-sync merges, mere references, linked issues, and duplicate references to the same PR. Do not classify by file count, commit count, title, or size. If evidence leaves the classification uncertain, ask the user.
+## Integration PR
 
-## Integration PR workflow
+Review for correctness, edge cases, and interplay between constituent PRs, especially API contracts, call sites, data flow, ordering, and conflicting assumptions. Report actionable findings by importance with locations, evidence, and impact. Separate confirmed bugs from questions; state when none are found and note verification limits. No preparation files or gated walkthrough are required.
 
-Review normally for correctness, edge cases, and especially interactions between the constituent PRs. Trace cross-PR contracts, API shapes, call sites, data flow, initialization/order dependencies, and conflicting assumptions to catch bugs and API misalignments.
+## Feature PR: prepare before explaining
 
-Report actionable findings with file locations, evidence, and impact, most important first. Distinguish verified problems from unresolved questions. If no issues are found, say so and identify meaningful verification limits. The feature-PR preparation files and approval-gated walkthrough below are not required for integration PRs.
+Focus on understanding architecture and moving parts; leave line-by-line review to GitHub.
 
-## Feature PR workflow
+Create a unique directory under `/tmp/opencode/` named with the repository and PR number. Read the in-scope diff without truncation and enough old/surrounding code and callers to explain it. Produce these files in sequence:
 
-Complete all preparation below before starting the explanatory conversation. Brief operational updates or questions needed to obtain access or resolve scope are allowed, but do not stream the explanation while preparing it.
+1. **`components.md`:** Inventory semantically atomic moving parts (functions, loops, constants, branches, schemas, call-site edits, etc.). Give each a stable ID such as `C001`, name, role, old/new locations, and relationships. Map every in-scope file/hunk to IDs; group mechanical/generated edits only with an explanation.
+2. **Update `components.md`:** Classify each component as **new**, **deleted**, or **moved/changed** (moved, changed, or both). Match old/new implementations semantically rather than treating relocations as unrelated additions and deletions.
+3. **`justifications.md`:** Reference those IDs and explain:
+   - **Deleted:** why removed, what replaces or eliminates its responsibility, and whether a gap remains.
+   - **Moved/changed:** why moved and from/to where; why changed; old versus new behavior, responsibilities, and contracts, as applicable.
+   - **New:** why needed and why existing code cannot be reused. Inspect plausible alternatives and acknowledge viable reuse rather than inventing a justification.
+4. **Update `justifications.md`:** Sort for a reader familiar with the old code: motivation and familiar entry points, then dependencies/data flow and supporting changes—not filename order. Add one unchecked Markdown checkbox per component ID in walkthrough order. Tightly coupled components may share a step but retain individual explanations and checkboxes.
+5. **`summary.md`:** Write a very brief architectural overview: purpose, old-to-new design, interacting parts, rationale, main tradeoff, alternatives, and whether this is a usual industry approach under comparable constraints.
 
-### 1. Inventory the components
+Distinguish documented author intent, inferred rationale, and your assessment; ground claims in code and discussion, including industry comparisons. Flag weak justifications, unanswered questions, and bugs. Verify artifact consistency and complete coverage before presenting anything beyond operational updates or blocking questions.
 
-Create a unique temporary review directory under `/tmp/opencode/`, including the repository identity and PR number in its name. Keep these review artifacts out of the working tree.
+## Feature PR: conversation
 
-Read the complete diff and enough of the old code, surrounding implementation, and call sites to explain every changed part. Do not rely on a truncated diff. Include tests, configuration, dependency changes, documentation, generated artifacts, and deletions in the coverage accounting; do not silently skip files. Mechanical or generated changes may be grouped if their scope and provenance are explained.
-
-Create `components.md` in that temporary directory. A component is a semantically atomic moving part, not necessarily a whole file or function: it may be a function, loop, constant definition, branch, schema, call-site change, or another meaningful unit.
-
-For each component, assign a stable identifier such as `C001`, give it a descriptive name, and explain its role. Record old/new file paths and relevant locations, plus relationships to other components. Add a file/hunk coverage checklist mapping the entire diff to component IDs so no portion is omitted.
-
-### 2. Classify the components
-
-Update the same `components.md`, classifying every component as:
-
-- **New**
-- **Deleted**
-- **Moved/changed** (specify moved, changed, or both)
-
-Match old and new implementations semantically: do not present a relocation or refactoring as unrelated deletion and addition. Split components further when needed to explain distinct changes.
-
-### 3. Justify each change
-
-Create `justifications.md` in the same temporary directory, using the stable IDs and names from `components.md`.
-
-For each component:
-
-- **Deleted:** explain why it was deleted, what responsibility disappears or replaces it, and why removal does not leave a gap.
-- **Moved/changed:** explain why it moved, from where to where, and why its behavior or structure changed, as applicable. Explicitly mark any inapplicable part. Contrast the old and new responsibilities and relevant callers/contracts.
-- **New:** explain why something new was needed and why existing code could not simply be reused. Inspect plausible existing implementations before making that claim; if reuse seems possible, identify the alternative and tradeoff rather than inventing a justification.
-
-Ground explanations in the code and available PR discussion. Separate documented author intent, inferred rationale, and your assessment. Do not invent intent or assume that every change is justified; flag unanswered questions, questionable choices, and concrete bugs.
-
-### 4. Order the explanation
-
-Update `justifications.md` to put the explanations in the most understandable order for an outside reader who knows the old code. Start with the motivating need and familiar entry points, then follow dependencies/data flow into supporting changes and verification. Do not default to diff or filename order.
-
-Maintain a Markdown progress checklist in this file with one checkbox per component ID, in walkthrough order. Every component change must be read and explained to the user, with no silent omissions or duplicate explanations. A tightly related group can be a single step only when it represents one coherent semantic change; retain a separate checkbox for each included component and explicitly explain each one.
-
-Use `- [ ] C001 — Name` until the component has been fully explained and the user either explicitly approves that specific change or explicitly says they are done requesting changes for that specific change. Only then use `- [x] C001 — Name`. Annotate current or disputed items without checking them off. Preparing the files, reading code internally, merely mentioning a component, answering questions, or recording requested changes does not count as completing it. A generic request to continue is not sufficient confirmation.
-
-### 5. Summarize the architecture
-
-Create `summary.md` in the same temporary directory. Keep it very brief:
-
-- What the feature does and the central architectural change from the old code.
-- The main moving parts and how they interact.
-- Why this architecture was chosen, its main tradeoff, and plausible alternatives.
-- Whether this is a usual industry approach to similar features, and under what constraints. Distinguish established patterns from project-specific choices; qualify uncertainty rather than claiming unsupported consensus.
-
-Verify that all three files exist, the justifications reference the component inventory consistently, and the coverage checklist accounts for the complete diff before presenting the summary.
-
-## Approval-gated conversation
-
-1. First present only the brief architectural summary, the PR classification, and the paths to the preparation files. Ask explicitly whether the user approves moving on to the component explanations, then stop and wait.
-2. Questions are not approval. Answer as many rounds of questions as needed about the current summary or step. Do not advance until the user explicitly approves proceeding.
-3. After the summary is approved, present only the first ordered justification step. Identify its component ID(s), anchor it in the old code, explain the change and rationale concisely, and include useful file references. Ask for explicit approval to continue, then stop and wait.
-4. Repeat one step at a time in the order recorded in `justifications.md`. Before checking off or advancing past a component, require explicit approval of that specific change or an explicit statement that the user is done requesting changes for that specific change. Ask which of these applies rather than accepting generic permission to continue. If the user disputes a change, record their requested changes and remain on it until this condition is met. Being done requesting changes permits advancement without implying agreement with the author's implementation or resolution of recorded requests. For grouped steps, obtain confirmation covering each included component; do not infer approval of the others from approval of one.
-5. Update the component checkboxes after each approval or dispute. At the start of each walkthrough step, show progress as `N/M component changes completed` and display that step's component checkboxes. After approval, show the newly checked items and updated count. Keep the artifacts consistent if discussion exposes a mistaken explanation, missing component, or better ordering; add missing components as unchecked and reopen affected items if a material correction needs explanation.
-6. Finish only after every component change has been read and explained to the user and the user has either approved that specific change or explicitly said they are done requesting changes for it. Verify that every component ID in `components.md` has a checked entry in `justifications.md` and that the full diff coverage checklist has no gaps. Show the final completed checklist and count. Briefly recap unresolved questions and requested changes, with the persistent file path if one was created.
+1. Present the summary, classification, and artifact paths. Ask explicitly for approval to begin the component explanations, then wait.
+2. Walk through the ordered justifications one step at a time, anchored in the old code with component IDs and useful file references. Show `N/M component changes completed` and the current checkboxes.
+3. Answer any number of questions without advancing. **Check off and advance past a component only after the user explicitly approves that specific change or says they are done requesting changes for it.** Ask for that confirmation and wait; a generic “next” is insufficient. For grouped steps, confirmation must cover every component.
+4. Update the checklist and count after confirmation. “Done requesting changes” does not imply agreement with the author or resolution of recorded requests. Correct artifacts as needed, adding missing components unchecked and reopening materially corrected explanations.
+5. Once all components are checked and coverage is verified, show the final checklist/count and briefly recap outstanding questions and requested changes.
 
 ### Requested changes
 
-If the user explicitly disagrees with an author's change or requests a different implementation, record it in a **non-temporary** Markdown file named `pr-<number>-requested-changes.md` in the working directory where this command was invoked.
+When the user explicitly rejects a change or requests an alternative, append it to **`pr-<number>-requested-changes.md` in the invocation working directory**, not the temporary directory. Create only when needed; preserve existing content and use a repository-qualified name if an existing file belongs to another repository.
 
-Create this file only when needed. Preserve existing content; if an existing file belongs to another repository's PR, use a repository-qualified filename instead. Identify the repository, PR, and reviewed head SHA, and append entries with component IDs, relevant paths, the user's objection, the requested outcome, and unresolved details. If the user rejects a change but has not specified a replacement, record that and ask rather than inventing one. Do not treat exploratory questions or your own concerns as user-requested changes. Do not mark an entry resolved without user confirmation.
+Record repository, PR, reviewed head SHA, component IDs, paths, objection, requested outcome, and unresolved details. Ask if the replacement is unspecified. Exploratory questions and your own concerns are not user requests; resolve recorded requests only with user confirmation.
 
-### Style and boundaries
+## Style
 
-- Focus on understanding, not exhaustive line-by-line narration.
-- Be concise, direct, and concrete. Use Markdown checkboxes as the mandatory component-by-component review progress tracker described above, not as optional decoration.
-- Avoid reassurance, flattery, and LLM/meta language such as "I overstated..." or "you are completely right to question...". Explain the code or correct the factual explanation directly.
-- Never skip parts of the PR to shorten the walkthrough. Reduce overload through semantic grouping and pacing, not omissions.
-- Do not implement requested changes during this walkthrough unless the user separately asks.
+Be concise, direct, and concrete. Reduce overload through pacing and semantic grouping, not omissions. Avoid reassurance, flattery, and LLM/meta language such as “I overstated…” or “you are completely right to question…”. Correct factual explanations directly.
