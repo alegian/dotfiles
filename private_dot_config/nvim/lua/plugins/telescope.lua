@@ -3,6 +3,15 @@ return {
   version = "*",
   dependencies = { "nvim-lua/plenary.nvim" },
   opts = {
+    defaults = {
+      layout_strategy = "vertical",
+      layout_config = {
+        width = 0.99,
+        height = 0.99,
+        preview_height = 0.4,
+        preview_cutoff = 0
+      },
+    },
     pickers = {
       find_files = {
         hidden = true,
