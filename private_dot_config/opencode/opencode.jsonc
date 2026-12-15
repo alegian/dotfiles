@@ -8,17 +8,17 @@
     },
     {
       "action": "external_directory",
-      "resource": "/temp/*",
+      "resource": "/tmp/*",
       "effect": "allow"
     },
     {
       "action": "read",
-      "resource": "/temp/*",
+      "resource": "/tmp/*",
       "effect": "allow"
     },
     {
       "action": "edit",
-      "resource": "/temp/*",
+      "resource": "/tmp/*",
       "effect": "allow"
     }
   ]
