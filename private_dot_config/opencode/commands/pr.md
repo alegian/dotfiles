@@ -23,13 +23,13 @@ Focus on understanding architecture and moving parts; leave line-by-line review 
 
 Create a unique directory under `/tmp/opencode/` named with the repository and PR number. Read the in-scope diff without truncation and enough old/surrounding code and callers to explain it. Produce these files in sequence:
 
-1. **`components.md`:** Inventory semantically atomic moving parts (functions, loops, constants, branches, schemas, call-site edits, etc.). Give each a stable ID such as `C001`, name, role, old/new locations, and relationships. Map every in-scope file/hunk to IDs; group mechanical/generated edits only with an explanation.
+1. **`components.md`:** Inventory coherent semantic changes. A component may be a function, loop, constant, or a larger related implementation; these are possible boundaries, not reasons to split. Keep code serving one responsibility together, especially new code: do not make every helper, branch, constant, or call site a separate component. Split only when a part has an independently meaningful purpose, design decision, or requested-change discussion. Give each a plain-language name, role, old/new locations, and relationships. Map every in-scope file/hunk to its components; group mechanical/generated edits only with an explanation.
 2. **Update `components.md`:** Classify each component as **new**, **deleted**, or **moved/changed** (moved, changed, or both). Match old/new implementations semantically rather than treating relocations as unrelated additions and deletions.
-3. **`justifications.md`:** Reference those IDs and explain:
+3. **`justifications.md`:** Reference those components and explain:
    - **Deleted:** why removed, what replaces or eliminates its responsibility, and whether a gap remains.
    - **Moved/changed:** why moved and from/to where; why changed; old versus new behavior, responsibilities, and contracts, as applicable.
    - **New:** why needed and why existing code cannot be reused. Inspect plausible alternatives and acknowledge viable reuse rather than inventing a justification.
-4. **Update `justifications.md`:** Sort for a reader familiar with the old code: motivation and familiar entry points, then dependencies/data flow and supporting changes—not filename order. Add one unchecked Markdown checkbox per component ID in walkthrough order. Tightly coupled components may share a step but retain individual explanations and checkboxes.
+4. **Update `justifications.md`:** Sort for a reader familiar with the old code: motivation and familiar entry points, then dependencies/data flow and supporting changes—not filename order. Number components in that order using ordinary titles such as `17. The notification for loop`, not coded IDs like `C017`. Keep these numbers consistent across artifacts and discussion. Add one unchecked Markdown checkbox per component. Tightly coupled components may share a step but retain individual explanations and checkboxes.
 5. **`summary.md`:** Write a very brief architectural overview: purpose, old-to-new design, interacting parts, rationale, main tradeoff, alternatives, and whether this is a usual industry approach under comparable constraints.
 
 Distinguish documented author intent, inferred rationale, and your assessment; ground claims in code and discussion, including industry comparisons. Flag weak justifications, unanswered questions, and bugs. Verify artifact consistency and complete coverage before presenting anything beyond operational updates or blocking questions.
@@ -37,16 +37,16 @@ Distinguish documented author intent, inferred rationale, and your assessment; g
 ## Feature PR: conversation
 
 1. Present the summary, classification, and artifact paths. Ask explicitly for approval to begin the component explanations, then wait.
-2. Walk through the ordered justifications one step at a time, anchored in the old code with component IDs and useful file references. Show `N/M component changes completed` and the current checkboxes.
+2. Walk through the ordered justifications one step at a time. Introduce each component with its numbered title, file/function location, role, and how execution reaches it or connects it to the previous change. Include a focused code excerpt showing the relevant loop, branch, signature, or before/after change—enough to recognize the real code, not an entire long function—then explain its rationale.
 3. Answer any number of questions without advancing. **Check off and advance past a component only after the user explicitly approves that specific change or says they are done requesting changes for it.** Ask for that confirmation and wait; a generic “next” is insufficient. For grouped steps, confirmation must cover every component.
-4. Update the checklist and count after confirmation. “Done requesting changes” does not imply agreement with the author or resolution of recorded requests. Correct artifacts as needed, adding missing components unchecked and reopening materially corrected explanations.
-5. Once all components are checked and coverage is verified, show the final checklist/count and briefly recap outstanding questions and requested changes.
+4. Update the artifact checklist after confirmation. Keep it out of the conversation: show only compact progress such as `5/17 changes` when presenting a step or recording completion, not a pending-review footer after every reply. “Done requesting changes” does not imply agreement with the author or resolution of recorded requests. Correct artifacts as needed, adding missing components unchecked and reopening materially corrected explanations.
+5. Once all components are checked and coverage is verified, show the final count and briefly recap outstanding questions and requested changes.
 
 ### Requested changes
 
 When the user explicitly rejects a change or requests an alternative, append it to **`pr-<number>-requested-changes.md` in the invocation working directory**, not the temporary directory. Create only when needed; preserve existing content and use a repository-qualified name if an existing file belongs to another repository.
 
-Record repository, PR, reviewed head SHA, component IDs, paths, objection, requested outcome, and unresolved details. Ask if the replacement is unspecified. Exploratory questions and your own concerns are not user requests; resolve recorded requests only with user confirmation.
+Use one short, actionable bullet per request, with just enough location and context for the author to fix it. No mandatory fields, IDs, or elaborate template. Ask when the desired outcome is unclear. Exploratory questions and your own concerns are not user requests; resolve recorded requests only with user confirmation.
 
 ## Style
 

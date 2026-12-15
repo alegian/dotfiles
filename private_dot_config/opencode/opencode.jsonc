@@ -5,6 +5,21 @@
       "action": "external_directory",
       "resource": "*",
       "effect": "ask"
+    },
+    {
+      "action": "external_directory",
+      "resource": "/temp/*",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "/temp/*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "/temp/*",
+      "effect": "allow"
     }
   ]
 }
