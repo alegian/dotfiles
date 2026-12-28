@@ -141,7 +141,7 @@ input "type:keyboard" {
     bindsym $mod+minus scratchpad show
 
 mode "tools" {
-    bindsym $mod+s exec grimshot --freeze --notify copy area; mode "default"
+    bindsym $mod+s exec wayfreeze --hide-cursor --after-freeze-cmd 'grimshot --notify copy area; kill "$PPID"'; mode "default"
     bindsym $mod+p exec grim -g "$(slurp -p -b 00000000)" -t ppm - | convert - -format '%[pixel:p{0,0}]' txt:- | tail -n 1 | cut -d ' ' -f 4 | wl-copy && notify-send "Color Picker" "Color copied to clipboard"; mode "default"
     bindsym $mod+e exec rofimoji; mode "default"
 
